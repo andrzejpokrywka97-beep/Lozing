@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>相机租借管理</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #f5f5f3; font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif; }
+    .app { max-width: 480px; margin: 0 auto; padding: 1rem; }
+    .header { margin-bottom: 1.25rem; padding-top: 0.5rem; }
+    .header h1 { font-size: 20px; font-weight: 600; color: #1a1a1a; }
+    .header p  { font-size: 13px; color: #888; margin-top: 2px; }
+    .tab-bar { display: flex; gap: 3px; background: #e8e8e5; border-radius: 12px; padding: 4px; margin-bottom: 1.25rem; }
+    .tab-btn { flex: 1; padding: 7px 4px; border: none; background: transparent; border-radius: 8px; font-size: 12px; color: #888; cursor: pointer; font-family: inherit; transition: all 0.15s; }
+    .tab-btn.active { background: #fff; color: #1a1a1a; font-weight: 500; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .section { display: none; }
+    .section.active { display: block; }
+    .card { background: #fff; border: 0.5px solid #e0e0dc; border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 12px; }
+    label.fl { font-size: 12px; color: #888; margin-bottom: 4px; display: block; }
+    input[type=text], input[type=tel], input[type=date], select, textarea {
+      width: 100%; padding: 9px 11px; border: 1px solid #ddd; border-radius: 8px;
+      font-size: 15px; font-family: inherit; color: #1a1a1a; background: #fafaf8;
+      margin-bottom: 10px; outline: none; -webkit-appearance: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: #1a1a1a; background: #fff; }
+    textarea { height: 60px; resize: none; }
+    .btn-p { width: 100%; padding: 13px; background: #1a1a1a; color: #fff; border: none; border-radius: 10px; font-size: 15px; font-weight: 500; cursor: pointer; font-family: inherit; transition: opacity 0.15s; -webkit-tap-highlight-color: transparent; }
+    .btn-p:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-p:active { opacity: 0.8; }
+    .btn-s { padding: 6px 12px; background: transparent; border: 1px solid #ddd; border-radius: 8px; font-size: 13px; cursor: pointer; font-family: inherit; color: #1a1a1a; }
+    .btn-d { padding: 6px 12px; background: transparent; border: 1px solid #E24B4A; border-radius: 8px; font-size: 13px; cursor: pointer; font-family: inherit; color: #E24B4A; }
+    .btn-g { padding: 6px 12px; background: transparent; border: 1px solid #1D9E75; border-radius: 8px; font-size: 13px; cursor: pointer; font-family: inherit; color: #1D9E75; }
+    .tag { display: inline-block; background: #f0f0ec; border: 1px solid #e0e0dc; border-radius: 20px; padding: 5px 13px; font-size: 13px; margin: 3px; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+    .tag.sel { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+    .tag.off { opacity: 0.35; cursor: not-allowed; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 500; }
+    .b-out { background: #E1F5EE; color: #0F6E56; }
+    .b-ret { background: #f0f0ec; color: #888; }
+    .rec { border-left: 3px solid #1D9E75; }
+    .rec.ret { border-left-color: #ddd; opacity: 0.7; }
+    .stat-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 1rem; }
+    .stat-card { background: #fff; border: 0.5px solid #e0e0dc; border-radius: 10px; padding: 12px; text-align: center; }
+    .stat-num { font-size: 26px; font-weight: 600; color: #1a1a1a; }
+    .stat-lbl { font-size: 11px; color: #888; margin-top: 2px; }
+    .sec-title { font-size: 11px; font-weight: 500; color: #aaa; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px; }
+    .cat-hd { font-size: 12px; color: #aaa; margin: 10px 0 5px; }
+    .photo-box { border: 1.5px dashed #ddd; border-radius: 10px; padding: 18px; text-align: center; margin-bottom: 10px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .photo-box img { width: 100%; max-height: 180px; object-fit: cover; border-radius: 8px; }
+    .photo-hint { font-size: 13px; color: #aaa; margin-top: 4px; }
+    .cam-row { display: flex; align-items: center; justify-content: space-between; padding: 9px 0; border-bottom: 0.5px solid #f0f0ec; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 7px; flex-shrink: 0; }
+    .dot-a { background: #1D9E75; }
+    .dot-b { background: #E24B4A; }
+    .overdue { color: #E24B4A; font-size: 12px; }
+    .rec-card { cursor: pointer; margin-bottom: 8px; border: 1.5px solid #e0e0dc; border-radius: 12px; padding: 12px; background: #fff; transition: border-color 0.15s; -webkit-tap-highlight-color: transparent; }
+    .rec-card.chosen { border-color: #1a1a1a; }
+    .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 200; padding: 1.5rem; }
+    .modal { background: #fff; border-radius: 16px; padding: 2rem 1.5rem; text-align: center; width: 100%; max-width: 300px; }
+    .modal-icon  { font-size: 44px; margin-bottom: 10px; }
+    .modal-title { font-size: 18px; font-weight: 600; margin-bottom: 6px; color: #1a1a1a; }
+    .modal-sub   { font-size: 14px; color: #888; margin-bottom: 22px; line-height: 1.7; white-space: pre-line; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>相机租借管理</h1>
+    <p>借用人自助登记 · 自助归还</p>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('borrow',this)">借出登记</button>
+    <button class="tab-btn" onclick="switchTab('return',this)">归还登记</button>
+    <button class="tab-btn" onclick="switchTab('records',this)">记录</button>
+    <button class="tab-btn" onclick="switchTab('manage',this)">管理</button>
+  </div>
+
+  <!-- 借出登记 -->
+  <div id="tab-borrow" class="section active">
+    <div class="card">
+      <div class="sec-title">借用人信息</div>
+      <label class="fl">姓名 *</label>
+      <input type="text" id="b-name" placeholder="你的姓名">
+      <label class="fl">手机号 *</label>
+      <input type="tel" id="b-phone" placeholder="必填，方便联系">
+      <label class="fl">选择借用设备与配件 *</label>
+      <div id="borrow-tags" style="margin-bottom:10px;"></div>
+      <label class="fl">预计归还日期 *</label>
+      <input type="date" id="b-date">
+      <label class="fl">借出前拍照留存（可选）</label>
+      <div class="photo-box" onclick="document.getElementById('borrow-photo-input').click()">
+        <div id="borrow-photo-preview">
+          <div style="font-size:22px;">📷</div>
+          <div class="photo-hint">点击拍照或选择图片</div>
+        </div>
+        <input type="file" id="borrow-photo-input" accept="image/*" capture="environment" style="display:none" onchange="previewPhoto('borrow')">
+      </div>
+      <label class="fl">备注</label>
+      <textarea id="b-note" placeholder="用途、特别说明等"></textarea>
+      <button class="btn-p" id="btn-borrow" onclick="submitBorrow()">确认借出</button>
+    </div>
+  </div>
+
+  <!-- 归还登记 -->
+  <div id="tab-return" class="section">
+    <div class="card">
+      <div class="sec-title">自助归还</div>
+      <label class="fl">你的姓名 *</label>
+      <input type="text" id="r-name" placeholder="输入姓名查找你的借用记录">
+      <button class="btn-p" style="margin-bottom:12px;" onclick="findMyRecords()">查找我的记录</button>
+      <div id="my-records-list"></div>
+      <div id="return-form" style="display:none;margin-top:12px;">
+        <div style="border-top:1px solid #f0f0ec;padding-top:14px;">
+          <label class="fl">归还时拍照（建议拍设备状态）</label>
+          <div class="photo-box" onclick="document.getElementById('return-photo-input').click()">
+            <div id="return-photo-preview">
+              <div style="font-size:22px;">📷</div>
+              <div class="photo-hint">拍一张设备归还状态</div>
+            </div>
+            <input type="file" id="return-photo-input" accept="image/*" capture="environment" style="display:none" onchange="previewPhoto('return')">
+          </div>
+          <label class="fl">归还备注</label>
+          <textarea id="r-note" placeholder="设备状况、有无损坏等"></textarea>
+          <button class="btn-p" id="btn-return" onclick="confirmReturn()">确认归还</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 记录 -->
+  <div id="tab-records" class="section">
+    <div class="stat-row">
+      <div class="stat-card"><div class="stat-num" id="s-out">0</div><div class="stat-lbl">借出中</div></div>
+      <div class="stat-card"><div class="stat-num" id="s-overdue" style="color:#E24B4A;">0</div><div class="stat-lbl" style="color:#E24B4A;">已超期</div></div>
+      <div class="stat-card"><div class="stat-num" id="s-total">0</div><div class="stat-lbl">累计次数</div></div>
+    </div>
+    <select id="f-status" onchange="renderRecords()" style="margin-bottom:1rem;">
+      <option value="all">全部记录</option>
+      <option value="borrowed">借出中</option>
+      <option value="returned">已归还</option>
+    </select>
+    <div id="records-list"></div>
+  </div>
+
+  <!-- 管理 -->
+  <div id="tab-manage" class="section">
+    <div class="card">
+      <div class="sec-title">添加设备 / 配件</div>
+      <label class="fl">分类</label>
+      <select id="new-cat">
+        <option value="相机">相机</option>
+        <option value="镜头">镜头</option>
+        <option value="内存卡">内存卡</option>
+        <option value="闪光灯">闪光灯</option>
+        <option value="充电器">充电器</option>
+        <option value="麦克风">麦克风</option>
+        <option value="其他配件">其他配件</option>
+      </select>
+      <label class="fl">名称</label>
+      <input type="text" id="new-item" placeholder="如：SD卡 64G #1">
+      <button class="btn-p" onclick="addItem()">添加</button>
+    </div>
+    <div class="card">
+      <div class="sec-title">设备列表</div>
+      <div id="item-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 弹窗 -->
+<div class="overlay" id="modal" style="display:none;">
+  <div class="modal">
+    <div class="modal-icon"  id="modal-icon"></div>
+    <div class="modal-title" id="modal-title"></div>
+    <div class="modal-sub"   id="modal-sub"></div>
+    <div id="modal-btns"></div>
+  </div>
+</div>
+
+<script>
+var items   = JSON.parse(localStorage.getItem('cam_items') || JSON.stringify([
+  {id:1,cat:'相机',  name:'Sony A7IV'},
+  {id:2,cat:'相机',  name:'Canon R6 II'},
+  {id:3,cat:'内存卡',name:'SD卡 128G #1'},
+  {id:4,cat:'内存卡',name:'SD卡 128G #2'},
+  {id:5,cat:'闪光灯',name:'神牛 V1'},
+  {id:6,cat:'麦克风',name:'罗德 VideoMic'}
+]));
+var records = JSON.parse(localStorage.getItem('cam_records') || '[]');
+var selItems = [], returnTargetId = null, borrowPhotoData = null, returnPhotoData = null;
+
+function save() {
+  localStorage.setItem('cam_items',   JSON.stringify(items));
+  localStorage.setItem('cam_records', JSON.stringify(records));
+}
+
+/* ── 弹窗 ── */
+function showModal(icon, title, sub, buttons) {
+  document.getElementById('modal-icon').textContent  = icon;
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-sub').textContent   = sub || '';
+  var btnsEl = document.getElementById('modal-btns');
+  btnsEl.innerHTML = '';
+  if (!buttons) buttons = [{text:'好的', cls:'btn-p', cb: closeModal}];
+  buttons.forEach(function(b) {
+    var btn = document.createElement('button');
+    btn.className = b.cls;
+    btn.style.cssText = 'width:100%;padding:13px;margin-top:8px;border-radius:10px;font-size:15px;font-weight:500;';
+    btn.textContent = b.text;
+    btn.onclick = b.cb;
+    btnsEl.appendChild(btn);
+  });
+  document.getElementById('modal').style.display = 'flex';
+}
+function closeModal() { document.getElementById('modal').style.display = 'none'; }
+
+/* ── 标签页 ── */
+function switchTab(tab, btn) {
+  document.querySelectorAll('.section').forEach(function(s){ s.classList.remove('active'); });
+  document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.remove('active'); });
+  document.getElementById('tab-'+tab).classList.add('active');
+  btn.classList.add('active');
+  if (tab==='records') renderRecords();
+  if (tab==='manage')  renderItemList();
+  if (tab==='borrow')  renderBorrowTags();
+  if (tab==='return')  resetReturnTab();
+}
+
+function resetReturnTab() {
+  document.getElementById('r-name').value = '';
+  document.getElementById('my-records-list').innerHTML = '';
+  document.getElementById('return-form').style.display = 'none';
+  document.getElementById('r-note').value = '';
+  document.getElementById('return-photo-preview').innerHTML = '<div style="font-size:22px;">📷</div><div class="photo-hint">拍一张设备归还状态</div>';
+  var btn = document.getElementById('btn-return');
+  btn.disabled = false; btn.textContent = '确认归还';
+  returnTargetId = null; returnPhotoData = null;
+}
+
+function getBorrowed() {
+  return records.filter(function(r){ return r.status==='borrowed'; }).flatMap(function(r){ return r.items; });
+}
+
+/* ── 借出 ── */
+function renderBorrowTags() {
+  var borrowed = getBorrowed();
+  var byCat = {};
+  items.forEach(function(it){ if(!byCat[it.cat]) byCat[it.cat]=[]; byCat[it.cat].push(it); });
+  var frag = document.createDocumentFragment();
+  Object.keys(byCat).forEach(function(cat) {
+    var hd = document.createElement('div');
+    hd.className = 'cat-hd'; hd.textContent = cat;
+    frag.appendChild(hd);
+    byCat[cat].forEach(function(it) {
+      var isBorrowed = borrowed.indexOf(it.name) > -1;
+      var isSel = selItems.indexOf(it.name) > -1;
+      var span = document.createElement('span');
+      span.className = 'tag' + (isSel?' sel':'') + (isBorrowed?' off':'');
+      span.textContent = (isBorrowed ? '● ' : '') + it.name;
+      if (!isBorrowed) span.addEventListener('click', (function(n){ return function(){ toggleItem(n); }; })(it.name));
+      frag.appendChild(span);
+    });
+  });
+  var c = document.getElementById('borrow-tags');
+  c.innerHTML = ''; c.appendChild(frag);
+}
+
+function toggleItem(name) {
+  var idx = selItems.indexOf(name);
+  idx > -1 ? selItems.splice(idx,1) : selItems.push(name);
+  renderBorrowTags();
+}
+
+function previewPhoto(type) {
+  var input = document.getElementById(type+'-photo-input');
+  var preview = document.getElementById(type+'-photo-preview');
+  var file = input.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    if (type==='borrow') borrowPhotoData = e.target.result;
+    else returnPhotoData = e.target.result;
+    var img = document.createElement('img');
+    img.src = e.target.result;
+    preview.innerHTML = ''; preview.appendChild(img);
+  };
+  reader.readAsDataURL(file);
+}
+
+function submitBorrow() {
+  var name  = document.getElementById('b-name').value.trim();
+  var phone = document.getElementById('b-phone').value.trim();
+  var date  = document.getElementById('b-date').value;
+  if (!name)              { showModal('⚠️','请填写姓名'); return; }
+  if (!phone)             { showModal('⚠️','请填写手机号'); return; }
+  if (selItems.length===0){ showModal('⚠️','请选择至少一件设备或配件'); return; }
+  if (!date)              { showModal('⚠️','请填写预计归还日期'); return; }
+
+  var btn = document.getElementById('btn-borrow');
+  btn.disabled = true; btn.textContent = '提交中…';
+
+  var rec = {
+    id: Date.now(), name: name, phone: phone,
+    items: selItems.slice(),
+    borrowDate: new Date().toLocaleDateString('zh-CN'),
+    borrowTime: new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}),
+    returnDeadline: date,
+    note: document.getElementById('b-note').value.trim(),
+    borrowPhoto: borrowPhotoData || null,
+    status: 'borrowed'
+  };
+  records.unshift(rec); save();
+
+  var sub = '借用人：'+name+'\n设备：'+rec.items.join('、')+'\n预计归还：'+date;
+  selItems=[]; borrowPhotoData=null;
+  document.getElementById('b-name').value='';
+  document.getElementById('b-phone').value='';
+  document.getElementById('b-date').value='';
+  document.getElementById('b-note').value='';
+  document.getElementById('borrow-photo-input').value='';
+  document.getElementById('borrow-photo-preview').innerHTML='<div style="font-size:22px;">📷</div><div class="photo-hint">点击拍照或选择图片</div>';
+  renderBorrowTags();
+  btn.disabled=false; btn.textContent='确认借出';
+  showModal('✅','借出登记成功！', sub);
+}
+
+/* ── 归还 ── */
+function findMyRecords() {
+  var name = document.getElementById('r-name').value.trim();
+  if (!name) { showModal('⚠️','请先输入姓名'); return; }
+  returnTargetId = null;
+  document.getElementById('return-form').style.display = 'none';
+  var mine = records.filter(function(r){ return r.status==='borrowed' && r.name.indexOf(name)>-1; });
+  var listEl = document.getElementById('my-records-list');
+  listEl.innerHTML = '';
+  if (mine.length===0) { showModal('🔍','未找到记录','没有找到"'+name+'"的借用中记录\n请确认姓名是否正确'); return; }
+  mine.forEach(function(r) {
+    var div = document.createElement('div');
+    div.className='rec-card'; div.id='rc-'+r.id;
+    div.innerHTML = '<div style="font-weight:600;font-size:14px;margin-bottom:4px;">'+esc(r.name)+' <span class="badge b-out">借出中</span></div>'
+      +'<div style="font-size:12px;color:#888;">设备：'+esc(r.items.join('、'))+'</div>'
+      +'<div style="font-size:12px;color:#888;">借出：'+esc(r.borrowDate)+' '+esc(r.borrowTime)+'</div>'
+      +'<div style="font-size:12px;color:#1D9E75;margin-top:6px;">点击选择 → 填写归还信息</div>';
+    div.addEventListener('click',(function(id){ return function(){ selectReturnRecord(id); }; })(r.id));
+    listEl.appendChild(div);
+  });
+}
+
+function selectReturnRecord(id) {
+  returnTargetId = id;
+  document.querySelectorAll('.rec-card').forEach(function(el){ el.classList.remove('chosen'); });
+  var el = document.getElementById('rc-'+id);
+  if (el) el.classList.add('chosen');
+  document.getElementById('return-form').style.display = 'block';
+  setTimeout(function(){ document.getElementById('return-form').scrollIntoView({behavior:'smooth',block:'start'}); }, 50);
+}
+
+function confirmReturn() {
+  if (!returnTargetId) { showModal('⚠️','请先选择要归还的记录'); return; }
+  var rec = records.find(function(r){ return r.id===returnTargetId; });
+  if (!rec) { showModal('⚠️','记录不存在，请重新查找'); return; }
+  var btn = document.getElementById('btn-return');
+  btn.disabled=true; btn.textContent='提交中…';
+  rec.status='returned';
+  rec.returnDate=new Date().toLocaleDateString('zh-CN');
+  rec.returnTime=new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});
+  rec.returnNote=document.getElementById('r-note').value.trim();
+  rec.returnPhoto=returnPhotoData||null;
+  save();
+  var sub='归还人：'+rec.name+'\n设备：'+rec.items.join('、')+'\n归还时间：'+rec.returnDate+' '+rec.returnTime;
+  showModal('🎉','归还成功，谢谢！', sub, [{text:'好的，关闭', cls:'btn-p', cb:function(){ closeModal(); resetReturnTab(); }}]);
+}
+
+/* ── 记录 ── */
+function isOverdue(rec) {
+  if (!rec.returnDeadline || rec.status==='returned') return false;
+  return new Date(rec.returnDeadline) < new Date();
+}
+
+function renderRecords() {
+  var out = records.filter(function(r){ return r.status==='borrowed'; });
+  document.getElementById('s-out').textContent     = out.length;
+  document.getElementById('s-overdue').textContent = out.filter(isOverdue).length;
+  document.getElementById('s-total').textContent   = records.length;
+  var filter = document.getElementById('f-status').value;
+  var list   = records.filter(function(r){ return filter==='all'||r.status===filter; });
+  var el = document.getElementById('records-list');
+  if (list.length===0) { el.innerHTML='<div style="text-align:center;padding:2rem 0;font-size:14px;color:#aaa;">暂无记录</div>'; return; }
+  el.innerHTML='';
+  list.forEach(function(r) {
+    var div = document.createElement('div');
+    div.className='card rec'+(r.status==='returned'?' ret':'');
+    var html='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">'
+      +'<div style="font-weight:600;font-size:15px;">'+esc(r.name)
+      +(r.phone?' <span style="font-weight:400;font-size:12px;color:#aaa;">'+esc(r.phone)+'</span>':'')
+      +'</div><span class="badge '+(r.status==='borrowed'?'b-out':'b-ret')+'">'+(r.status==='borrowed'?'借出中':'已归还')+'</span></div>'
+      +'<div style="font-size:13px;color:#888;margin-bottom:4px;">设备：'+esc(r.items.join('、'))+'</div>'
+      +'<div style="font-size:12px;color:#aaa;">借出：'+esc(r.borrowDate)+' '+esc(r.borrowTime)+'</div>';
+    if (r.returnDeadline) html+='<div style="font-size:12px;" class="'+(isOverdue(r)?'overdue':'')+'">预还：'+esc(r.returnDeadline)+(isOverdue(r)?' ⚠️ 已超期':'')+'</div>';
+    if (r.status==='returned') html+='<div style="font-size:12px;color:#aaa;">归还：'+esc(r.returnDate)+' '+esc(r.returnTime||'')+'</div>';
+    if (r.note) html+='<div style="font-size:12px;color:#aaa;">借出备注：'+esc(r.note)+'</div>';
+    if (r.returnNote) html+='<div style="font-size:12px;color:#aaa;">归还备注：'+esc(r.returnNote)+'</div>';
+    html+='<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">';
+    if (r.borrowPhoto) html+='<button class="btn-s" style="font-size:12px;" onclick="showPhoto('+r.id+',\'borrow\')">借出照片</button>';
+    if (r.returnPhoto) html+='<button class="btn-g" style="font-size:12px;" onclick="showPhoto('+r.id+',\'return\')">归还照片</button>';
+    if (r.status==='borrowed') html+='<button class="btn-g" onclick="adminReturn('+r.id+')">管理员归还</button>';
+    html+='<button class="btn-d" onclick="delRec('+r.id+')">删除</button></div>';
+    div.innerHTML=html; el.appendChild(div);
+  });
+}
+
+function showPhoto(id, type) {
+  var rec = records.find(function(r){ return r.id==id; });
+  if (!rec) return;
+  var data = type==='borrow' ? rec.borrowPhoto : rec.returnPhoto;
+  if (!data) return;
+  var w = window.open('','_blank');
+  w.document.write('<html><body style="margin:0;background:#000;display:flex;align-items:center;justify-content:center;min-height:100vh;"><img src="'+data+'" style="max-width:100%;max-height:100vh;"></body></html>');
+}
+
+function adminReturn(id) {
+  var r = records.find(function(x){ return x.id===id; });
+  if (!r) return;
+  r.status='returned';
+  r.returnDate=new Date().toLocaleDateString('zh-CN');
+  r.returnTime=new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});
+  r.returnNote='管理员操作归还';
+  save(); renderRecords();
+  showModal('✅','已标记归还','设备：'+r.items.join('、'));
+}
+
+function delRec(id) {
+  showModal('🗑️','确定删除这条记录？','删除后无法恢复',[
+    {text:'取消', cls:'btn-s', cb:closeModal},
+    {text:'确认删除', cls:'btn-d', cb:function(){ records=records.filter(function(r){ return r.id!==id; }); save(); renderRecords(); closeModal(); }}
+  ]);
+}
+
+/* ── 管理 ── */
+function renderItemList() {
+  var borrowed = getBorrowed();
+  var byCat={};
+  items.forEach(function(it){ if(!byCat[it.cat]) byCat[it.cat]=[]; byCat[it.cat].push(it); });
+  var el = document.getElementById('item-list');
+  el.innerHTML='';
+  if (!Object.keys(byCat).length) { el.innerHTML='<div style="font-size:14px;color:#aaa;padding:8px 0;">还没有设备，请添加</div>'; return; }
+  Object.keys(byCat).forEach(function(cat) {
+    var hd=document.createElement('div');
+    hd.style.cssText='font-size:12px;color:#aaa;margin:10px 0 4px;'; hd.textContent=cat; el.appendChild(hd);
+    byCat[cat].forEach(function(it) {
+      var isBorrowed = borrowed.indexOf(it.name)>-1;
+      var row=document.createElement('div'); row.className='cam-row';
+      row.innerHTML='<div style="display:flex;align-items:center;"><span class="dot '+(isBorrowed?'dot-b':'dot-a')+'"></span>'+esc(it.name)+'</div>'
+        +'<div style="display:flex;align-items:center;gap:8px;"><span style="font-size:12px;color:#aaa;">'+(isBorrowed?'借出中':'空闲')+'</span>'
+        +(!isBorrowed?'<button class="btn-d" style="padding:3px 8px;font-size:12px;" onclick="removeItem('+it.id+')">删除</button>':'')+'</div>';
+      el.appendChild(row);
+    });
+  });
+}
+
+function addItem() {
+  var cat=document.getElementById('new-cat').value;
+  var name=document.getElementById('new-item').value.trim();
+  if (!name) { showModal('⚠️','请输入设备名称'); return; }
+  if (items.find(function(i){ return i.name===name; })) { showModal('⚠️','已存在同名设备'); return; }
+  items.push({id:Date.now(),cat:cat,name:name}); save();
+  document.getElementById('new-item').value='';
+  renderItemList();
+  showModal('✅','添加成功',cat+'：'+name);
+}
+
+function removeItem(id) {
+  items=items.filter(function(i){ return i.id!==id; }); save(); renderItemList();
+}
+
+function esc(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+renderBorrowTags();
+</script>
+</body>
+</html>
